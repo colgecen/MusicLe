@@ -1,59 +1,57 @@
 <h1 align="center">MusicLe</h1>
 
-<p align="center">A Spotify-inspired music player and personal library manager that runs in your terminal (Go + Bubble Tea).</p>
+<p align="center">A terminal music player and library manager with Spotify and YouTube downloads, playlist tools and a live spectrum visualizer.</p>
+
+## Screenshots
 
 <p align="center">
-  <img src="assets/musicle-demo.gif" alt="MusicLe demo" width="700">
+  <img src="docs/img/app-home.svg" alt="MusicLe main screen" width="800">
+</p>
+
+<p align="center">
+  <img src="docs/img/app-downloads.svg" alt="MusicLe downloads screen" width="800">
 </p>
 
 ## Features
 
-- Download tracks and playlists from Spotify and YouTube links (pure-Go engine, no external tools, MP3 + cover art)
-- Song list, profile and playlist management; entries are stored in `song_list.txt`
-- The playing track's cover art is shown automatically on the main screen
-- Spectrum visualizer, scrolling lyrics and volume bars
-- 11 languages: Turkish, English, Español, Deutsch, Français, العربية, Português, 中文, 日本語, Italiano, Русский
-- Theme and spectrum palette options, output device and volume limit settings
-- Browser connector: import playlists from an open Spotify / YouTube Music tab
-- Keyboard shortcuts: F1 change focus, F2 change view, F3 settings tab, ↑↓ volume, ←→ seek 5s, Space play/pause, Esc home
-- Single-file installs: AppImage / .exe / tar.gz for Windows, macOS and Linux
+- Download tracks and playlists from Spotify and YouTube links as MP3 with cover art, using the built-in pure-Go engine
+- Manage profiles and playlists; the library index is stored in `song_list.txt`
+- Home screen with a console log, playlist cover and song table
+- Spectrum visualizer, volume bars and scrolling lyrics
+- 11 languages: Turkish, English, Spanish, German, French, Arabic, Portuguese, Chinese, Japanese, Italian, Russian
+- Theme and spectrum palette options, audio output device and volume limit settings
+- Browser connector: import playlists from an open Spotify or YouTube Music tab
+- Keyboard shortcuts: `↑↓` navigate, `Enter` select, `F1` focus the player bar, `F2` switch tabs, `Esc` back home
 
 ## Installation
 
-Build and run the project locally:
+Build and run from source:
 
 ```bash
 git clone https://github.com/colgecen/MusicLe.git
 cd MusicLe
-go build -o music-le .
+./musicle --install
 ```
 
-To produce packages with the menu-driven build tool:
+`--install` is a one-time step that lets you type `musicle` (no `./`) to open the build menu:
 
 ```bash
 musicle
 ```
 
-Pick a target and format (Linux: AppImage/RPM/tar.gz/binary, Windows: .exe/.exe+zip, macOS: tar.gz/binary).
-Prebuilt binaries are on the [releases](https://github.com/colgecen/MusicLe/releases) page.
+Prebuilt binaries are available on the [Releases](https://github.com/colgecen/MusicLe/releases) page.
 
 ## Usage
 
-Run it with:
+Run the app straight from source (press `Ctrl+C` to stop):
 
 ```bash
-./build/music-le
+./musicle
 ```
 
-Paste a Spotify or YouTube link into the Download tab and choose the target playlist; the tracks show up in your library once the download finishes. On the main screen browse the list with `↑↓` and press `Enter` to play, press `F1` to focus the player bar for volume and seeking, and change language, theme and audio output from the Settings tab.
+The first launch asks for a language and creates a default profile and playlist. Paste a Spotify or YouTube link into the Downloads tab, choose the target playlist and press `Enter` to download; finished tracks appear on the Home screen. Use `↑↓` to browse songs, `Enter` to play, `F1` to focus the player bar, `Space` to pause and `Esc` to return home. Language, theme and audio output live in General (`F3` switches settings tabs).
 
 Configuration lives in `~/.config/musicle/config.json`, the music archive under `~/Music/MusicLe/`.
-
-## Screenshots
-
-<p align="center">
-  <img src="assets/musicle-app.png" alt="MusicLe main screen">
-</p>
 
 ## License
 
