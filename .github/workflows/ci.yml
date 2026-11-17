@@ -2,34 +2,45 @@ name: CI
 
 on:
   push:
-    branches: [master, main, develop]
   pull_request:
-    branches: [master, main]
+
+permissions:
+  contents: read
 
 jobs:
-  build:
-    strategy:
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+  test:
+    name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            cgo: "1"
+          - os: windows-latest
+            cgo: "0"
+          - os: macos-latest
+            cgo: "1"
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-go@v5
         with:
-          go-version: stable
+          go-version-file: go.mod
           check-latest: true
 
-      - name: Install Linux deps
+      - name: Install Linux dependencies
         if: matrix.os == 'ubuntu-latest'
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq libgtk-3-dev libglib2.0-dev libasound2-dev
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libasound2-dev pkg-config gcc
 
-      - name: Go vet
+      - name: Vet
+        env:
+          CGO_ENABLED: ${{ matrix.cgo }}
         run: go vet ./...
 
-      - name: Go test
-        run: go test -v ./test/...
-
-      - name: Go build
-        run: go build -v ./...
+      - name: Test
+        env:
+          CGO_ENABLED: ${{ matrix.cgo }}
+        run: go test ./...
