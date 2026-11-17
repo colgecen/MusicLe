@@ -32,9 +32,9 @@ func TestIsBrowserBin(t *testing.T) {
 }
 
 func TestParseUserDataSetDir(t *testing.T) {
-	fields := []string{"/usr/bin/chrome", "--user-data-dir", "/home/u/.config/chrome", "--remote-debugging-port=9222"}
-	if got := parseUserDataSetDir(fields); got != "/home/u/.config/chrome" {
-		t.Errorf("parseUserDataSetDir = %q, want %q", got, "/home/u/.config/chrome")
+	fields := []string{"/usr/bin/chrome", "--user-data-dir", "/tmp/chrome-profile", "--remote-debugging-port=9222"}
+	if got := parseUserDataSetDir(fields); got != "/tmp/chrome-profile" {
+		t.Errorf("parseUserDataSetDir = %q, want %q", got, "/tmp/chrome-profile")
 	}
 	eq := []string{"/usr/bin/chrome", "--user-data-dir=/tmp/x"}
 	if got := parseUserDataSetDir(eq); got != "/tmp/x" {
