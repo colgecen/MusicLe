@@ -78,19 +78,23 @@ DESKTOP_MARK="# musicle-desktop"
 
 # prepare_icon <dest>: write the icon to <dest>, rounding square corners (needs ImageMagick).
 prepare_icon() {
-  local src="$ROOT/$ICON" dest="$1" im="" w r corner
+  local src="$ROOT/$ICON" dest="$1" im="" id="" w r corner
   [ -f "$src" ] || return 1
-  if command -v magick >/dev/null 2>&1; then im="magick"
-  elif command -v convert >/dev/null 2>&1; then im="convert"; fi
+  if command -v magick >/dev/null 2>&1; then
+    im="magick"; id="magick identify"
+  elif command -v convert >/dev/null 2>&1; then
+    im="convert"; id="identify"
+  fi
   if [ -z "$im" ]; then
     echo "NOTE: ImageMagick not found, icon copied without rounding."
     cp "$src" "$dest"; return 0
   fi
-  w="$($im "$src" -format %w info:)"
+  w="$($id -format %w "$src" 2>/dev/null || echo 0)"
+  [ -n "$w" ] && [ "$w" -gt 0 ] 2>/dev/null || { cp "$src" "$dest"; return 0; }
   r=$(( w * ICON_RADIUS_PCT / 100 ))
   # Is the top-left pixel already transparent? Then the icon is already rounded.
-  corner="$($im "$src" -alpha extract -format '%[fx:p{0,0}.r]' info: 2>/dev/null || echo 1)"
-  if [ "$corner" = "0" ]; then
+  corner="$($id -format '%[fx:p{0,0}.a]' "$src" 2>/dev/null || echo 1)"
+  if [ "$corner" = "0" ] || [ "$corner" = "0.0" ]; then
     cp "$src" "$dest"
   else
     $im "$src" -alpha set \
@@ -228,7 +232,8 @@ fetch() { # fetch <url> <dest>
 }
 
 linux_appimage() {
-  local arch="$1" appdir="$STAGE/$APP-$arch.AppDir"
+  local arch="$1"
+  local appdir="$STAGE/$APP-$arch.AppDir"
   local tool="$CACHE/appimagetool" runtime="$CACHE/runtime-$arch"
   local tool_url="https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
   mkdir -p "$CACHE"
@@ -296,8 +301,9 @@ DESKTOP
 }
 
 linux_targz() {
-  local arch="$1" name="$APP-$VERSION-linux-$arch" dir
-  dir="$STAGE/$name"
+  local arch="$1"
+  local name="$APP-$VERSION-linux-$arch"
+  local dir="$STAGE/$name"
   rm -rf "$dir"; mkdir -p "$dir" "$DIST"
   compile linux "$arch" "$dir/$BIN"
   cp "$ROOT/README.md" "$ROOT/LICENSE" "$dir/" 2>/dev/null || true
@@ -306,7 +312,8 @@ linux_targz() {
 }
 
 linux_rpm() {
-  local arch="$1" top="$STAGE/rpm-$arch"
+  local arch="$1"
+  local top="$STAGE/rpm-$arch"
   command -v rpmbuild >/dev/null 2>&1 || die "rpmbuild not found (sudo dnf install rpm-build)."
   rm -rf "$top"
   mkdir -p "$top"/{BUILD,RPMS,SOURCES,SPECS,SRPMS} "$DIST"
