@@ -85,17 +85,13 @@ type Profile struct {
 
 // Config is the persisted application configuration.
 type Config struct {
-	RootDir             string `json:"root_dir"`
-	Language            string `json:"language"`
-	LastProfile         string `json:"last_profile,omitempty"`
-	Theme               string `json:"theme,omitempty"`
-	Concurrency         int    `json:"concurrency,omitempty"`
-	MP3                 *bool  `json:"mp3,omitempty"`
-	SpotifyClientID     string `json:"spotify_client_id,omitempty"`
-	SpotifySecret       string `json:"spotify_client_secret,omitempty"`
-	SpotifyRefreshToken string `json:"spotify_refresh_token,omitempty"`
-	YouTubeAPIKey       string `json:"youtube_api_key,omitempty"`
-	LogFile             string `json:"log_file,omitempty"`
+	RootDir     string `json:"root_dir"`
+	Language    string `json:"language"`
+	LastProfile string `json:"last_profile,omitempty"`
+	Theme       string `json:"theme,omitempty"`
+	Concurrency int    `json:"concurrency,omitempty"`
+	MP3         *bool  `json:"mp3,omitempty"`
+	LogFile     string `json:"log_file,omitempty"`
 }
 
 // MP3Enabled reports whether downloads should be converted to MP3. A nil value
