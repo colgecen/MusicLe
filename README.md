@@ -17,7 +17,7 @@
 - Download tracks and playlists from Spotify and YouTube links as MP3 with cover art, using the built-in pure-Go engine
 - Manage profiles and playlists; the library index is stored in `song_list.txt`
 - Home screen with a console log, playlist cover and song table
-- Spectrum visualizer, volume bars and scrolling lyrics
+- Spectrum visualizer and volume bars
 - 11 languages: Turkish, English, Spanish, German, French, Arabic, Portuguese, Chinese, Japanese, Italian, Russian
 - Theme and spectrum palette options, audio output device and volume limit settings
 - Browser connector: import playlists from an open Spotify or YouTube Music tab
