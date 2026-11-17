@@ -629,10 +629,10 @@ Proje ne zaman başladı?
 26 Mart 2026'da ilk kod yapısı oluşturularak geliştirmeye başlandı.
 
 İlk commit ne zaman atıldı?
-26 Mart 2026 — "File Structure Changes" (Alperen Çölgeçen).
+26 Mart 2026 — "File Structure Changes" (colgecen).
 
 Kim tarafından kurulup yönetiliyor?
-Kurucu ve geliştirici: Alperen ÇÖLGEÇEN
+Kurucu ve geliştirici: colgecen
 GitHub: @colgecen
 
 Bu araç neye hizmet eder?
@@ -662,10 +662,10 @@ Kullanılan 3. taraf araçlar
 El 26 de marzo de 2026 con la primera estructura de código.
 
 ¿Primer commit?
-26 de marzo de 2026 — "File Structure Changes" (Alperen Çölgeçen).
+26 de marzo de 2026 — "File Structure Changes" (colgecen).
 
 ¿Quién lo crea y mantiene?
-Fundador y desarrollador: Alperen ÇÖLGEÇEN
+Fundador y desarrollador: colgecen
 GitHub: @colgecen
 
 ¿Para qué sirve?
@@ -695,10 +695,10 @@ Wann startete das Projekt?
 Am 26. März 2026 mit der ersten Code-Struktur.
 
 Erster Commit?
-26. März 2026 — "File Structure Changes" (Alperen Çölgeçen).
+26. März 2026 — "File Structure Changes" (colgecen).
 
 Wer erstellt und pflegt es?
-Gründer und Entwickler: Alperen ÇÖLGEÇEN
+Gründer und Entwickler: colgecen
 GitHub: @colgecen
 
 Wozu dient es?
@@ -728,10 +728,10 @@ Quand le projet a-t-il commencé ?
 Le 26 mars 2026 avec la première structure de code.
 
 Premier commit ?
-26 mars 2026 — "File Structure Changes" (Alperen Çölgeçen).
+26 mars 2026 — "File Structure Changes" (colgecen).
 
 Qui le crée et le maintient ?
-Fondateur et développeur : Alperen ÇÖLGEÇEN
+Fondateur et développeur : colgecen
 GitHub : @colgecen
 
 À quoi sert-il ?
@@ -761,10 +761,10 @@ Tiers
 في 26 مارس 2026 بأول هيكل برمجي.
 
 أول commit؟
-26 مارس 2026 — "File Structure Changes" (Alperen Çölgeçen).
+26 مارس 2026 — "File Structure Changes" (colgecen).
 
 من يؤسسه ويديره؟
-المؤسس والمطور: Alperen ÇÖLGEÇEN
+المؤسس والمطور: colgecen
 GitHub: @colgecen
 
 ما فائدته؟
@@ -792,10 +792,10 @@ Quando começou o projeto?
 A 26 de março de 2026 com a primeira estrutura de código.
 
 Primeiro commit?
-26 de março de 2026 — "File Structure Changes" (Alperen Çölgeçen).
+26 de março de 2026 — "File Structure Changes" (colgecen).
 
 Quem o cria e mantém?
-Fundador e programador: Alperen ÇÖLGEÇEN
+Fundador e programador: colgecen
 GitHub: @colgecen
 
 Para que serve?
@@ -825,10 +825,10 @@ Terceiros
 2026年3月26日，首个代码结构搭建时开始。
 
 首次提交？
-2026年3月26日 — “File Structure Changes”（Alperen Çölgeçen）。
+2026年3月26日 — “File Structure Changes”（colgecen）。
 
 谁创建并维护？
-创始人兼开发者：Alperen ÇÖLGEÇEN
+创始人兼开发者：colgecen
 GitHub：@colgecen
 
 用途？
@@ -856,10 +856,10 @@ GitHub：@colgecen
 2026年3月26日に最初のコード構造で開発開始。
 
 初回コミットは？
-2026年3月26日 — "File Structure Changes" (Alperen Çölgeçen)。
+2026年3月26日 — "File Structure Changes" (colgecen)。
 
 制作者・運営は？
-創設者兼開発者: Alperen ÇÖLGEÇEN
+創設者兼開発者: colgecen
 GitHub: @colgecen
 
 用途は？
@@ -887,10 +887,10 @@ Quando è iniziato il progetto?
 Il 26 marzo 2026 con la prima struttura di codice.
 
 Primo commit?
-26 marzo 2026 — "File Structure Changes" (Alperen Çölgeçen).
+26 marzo 2026 — "File Structure Changes" (colgecen).
 
 Chi lo crea e mantiene?
-Fondatore e sviluppatore: Alperen ÇÖLGEÇEN
+Fondatore e sviluppatore: colgecen
 GitHub: @colgecen
 
 A cosa serve?
@@ -920,10 +920,10 @@ Terze parti
 26 марта 2026 года с первой структуры кода.
 
 Первый коммит?
-26 марта 2026 — "File Structure Changes" (Alperen Çölgeçen).
+26 марта 2026 — "File Structure Changes" (colgecen).
 
 Кто создаёт и поддерживает?
-Основатель и разработчик: Alperen ÇÖLGEÇEN
+Основатель и разработчик: colgecen
 GitHub: @colgecen
 
 Зачем нужен?
@@ -953,10 +953,10 @@ When did the project start?
 On 26 March 2026 with the first code structure.
 
 First commit?
-26 March 2026 — "File Structure Changes" (Alperen Çölgeçen).
+26 March 2026 — "File Structure Changes" (colgecen).
 
 Who builds and maintains it?
-Founder and developer: Alperen ÇÖLGEÇEN
+Founder and developer: colgecen
 GitHub: @colgecen
 
 What is it for?
