@@ -15,6 +15,7 @@ require (
 	github.com/gopxl/beep v1.4.1
 	github.com/gorilla/websocket v1.5.3
 	github.com/kkdai/youtube/v2 v2.10.7
+	github.com/muesli/termenv v0.16.0
 	github.com/ncruces/zenity v0.10.14
 	github.com/pion/opus v0.1.0
 	github.com/tphakala/go-aac v0.7.2
@@ -54,7 +55,6 @@ require (
 	github.com/mewkiz/pkg v0.0.0-20230226050401-4010bf0fec14 // indirect
 	github.com/muesli/ansi v0.0.0-20230316100256-276c6243b2f6 // indirect
 	github.com/muesli/cancelreader v0.2.2 // indirect
-	github.com/muesli/termenv v0.16.0 // indirect
 	github.com/pkg/errors v0.9.1 // indirect
 	github.com/randall77/makefat v0.0.0-20210315173500-7ddd0e42c844 // indirect
 	github.com/rivo/uniseg v0.4.7 // indirect
