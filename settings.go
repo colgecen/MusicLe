@@ -491,6 +491,9 @@ func (m *SettingsModel) renderLeftPanel(width int, height int) string {
 	for i, btn := range btns {
 		b.WriteString(btn)
 		if i < len(btns)-1 {
+			// Always start a new line between buttons, even when the extra
+			// spread gap collapses to zero on short terminals.
+			b.WriteString("\n")
 			b.WriteString(blank)
 		}
 	}

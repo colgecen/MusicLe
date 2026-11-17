@@ -1108,7 +1108,7 @@ func (m *DownloadsModel) View() string {
 		"",
 		musicInputV,
 		"",
-		localBtn, "",
+		localBtn,
 		playlistV, "",
 		dlBtn,
 	)
@@ -1140,7 +1140,6 @@ func (m *DownloadsModel) View() string {
 	plContent := lipgloss.JoinVertical(lipgloss.Left,
 		"",
 		plURLV,
-		"",
 		plDlBtn,
 	)
 

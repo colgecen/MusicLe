@@ -1361,14 +1361,38 @@ func (m *HomeModel) View() string {
 	return body
 }
 
-func (m *HomeModel) viewSidebar(bodyH int) string {
-	w := m.width / 3
-	if w < 40 {
-		w = 40
+// sidebarWidth keeps the console sidebar usable on narrow terminals while
+// preserving the wide layout on large ones.
+func (m *HomeModel) sidebarWidth() int {
+	w := m.width
+	if w <= 0 {
+		w = 120
 	}
+	if w < 150 {
+		w /= 4
+		if w < 30 {
+			w = 30
+		}
+		return w
+	}
+	w /= 3
 	if w > 55 {
 		w = 55
 	}
+	return w
+}
+
+// playlistCardWidth shrinks the fixed playlist card on narrow terminals so the
+// song table keeps enough room for title, artist, duration and actions.
+func (m *HomeModel) playlistCardWidth() int {
+	if m.width > 0 && m.width < 140 {
+		return 28
+	}
+	return 38
+}
+
+func (m *HomeModel) viewSidebar(bodyH int) string {
+	w := m.sidebarWidth()
 
 	connectH := 6
 	if bodyH < 14 {
@@ -1397,17 +1421,21 @@ func (m *HomeModel) renderHomeConnectCards(w, h int) string {
 	if h < 6 {
 		return strings.Repeat(" ", w)
 	}
-	cardW := (w - 3) / 2
-	if cardW < 12 {
-		cardW = 12
+	cardW := (w - 5) / 2
+	if cardW < 10 {
+		cardW = 10
 	}
 	cardH := (h - 2) / 3
 	if cardH < 3 {
 		cardH = 3
 	}
+	ytName := "YouTube Music"
+	if ui.TextWidth(ytName) > cardW {
+		ytName = "YouTube"
+	}
 	spot := m.renderHomeCard("Spotify",
 		ui.ColorSpotifyLight, ui.ColorSpotifyFocus, m.connectFocus == 0 && m.sidebarFocus == 1, cardW, cardH)
-	yt := m.renderHomeCard("YouTube Music",
+	yt := m.renderHomeCard(ytName,
 		ui.ColorYouTubeLight, ui.ColorYouTubeFocus, m.connectFocus == 1 && m.sidebarFocus == 1, cardW, cardH)
 	return lipgloss.JoinHorizontal(lipgloss.Top, spot, " ", yt)
 }
@@ -1429,7 +1457,7 @@ func (m *HomeModel) renderHomeCard(name string, base, focus lipgloss.Color, focu
 	if focused {
 		style = style.Bold(true)
 	}
-	label := lipgloss.NewStyle().Foreground(labelColor).Bold(true).Render(name)
+	label := lipgloss.NewStyle().Foreground(labelColor).Bold(true).Render(ui.FitPadCenter(name, w))
 	return style.Render(label)
 }
 
@@ -1459,16 +1487,7 @@ func (m *HomeModel) addLog(level, msg string) {
 }
 
 func (m *HomeModel) renderConsole(bodyH int) string {
-	w := 38
-	if m.width > 0 {
-		w = m.width / 3
-		if w < 40 {
-			w = 40
-		}
-		if w > 55 {
-			w = 55
-		}
-	}
+	w := m.sidebarWidth()
 	title := ui.SectionTitleStyle.Render(langT("CONSOLE", "KONSOL"))
 	visible := bodyH - 4
 	if visible < 8 {
@@ -1554,16 +1573,7 @@ func (m *HomeModel) renderConsole(bodyH int) string {
 }
 
 func (m *HomeModel) renderInfoPanel(bodyH int) string {
-	w := 38
-	if m.width > 0 {
-		w = m.width / 3
-		if w < 40 {
-			w = 40
-		}
-		if w > 55 {
-			w = 55
-		}
-	}
+	w := m.sidebarWidth()
 	innerW := w - 2
 	if innerW < 30 {
 		innerW = 30
@@ -1602,6 +1612,11 @@ func (m *HomeModel) renderSpectrum(rows, w int) string {
 	totalW := totalBars*barW + (totalBars-1)*gap
 	if totalW > w {
 		barW = 1
+		totalW = totalBars*barW + (totalBars-1)*gap
+	}
+	if totalW > w {
+		// Very narrow sidebar: drop the gaps instead of overflowing.
+		gap = 0
 		totalW = totalBars*barW + (totalBars-1)*gap
 	}
 	pad := (w - totalW) / 2
@@ -1653,7 +1668,7 @@ func (m *HomeModel) renderSpectrum(rows, w int) string {
 
 func (m *HomeModel) viewContent(bodyH, contentW int) string {
 	plInfo := m.viewPlaylistInfo(bodyH)
-	songsW := contentW - 42
+	songsW := contentW - m.playlistCardWidth() - 4
 	if songsW < 20 {
 		songsW = 20
 	}
@@ -1727,8 +1742,8 @@ func (m *HomeModel) renderSongs(w, offset, max int) string {
 		actionsW = 17
 	}
 	narrowActions := false
-	if w < 55 {
-		actionsW = 13
+	if w < 70 {
+		actionsW = 9
 		narrowActions = true
 	}
 	// Format: " %s %s %s %s %s " (6 spaces + columns)
@@ -1751,7 +1766,7 @@ func (m *HomeModel) renderSongs(w, offset, max int) string {
 	hTitle := titleCol.Render(langT("Title", "Isim"))
 	hArtist := artistCol.Render(langT("Artist", "Sanatci"))
 	hDur := durCol.Render(langT("Dur.", "Sre."))
-	hAct := actCol.Render(langT("Operations", "Islemler"))
+	hAct := actCol.Render(ui.FitLabel(langT("Operations", "Islemler"), actionsW))
 	h := headerStyle.Render(fmt.Sprintf(" %s %s %s %s %s ", hNum, hTitle, hArtist, hDur, hAct))
 	headerBorder := lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).
@@ -1795,9 +1810,10 @@ func (m *HomeModel) renderSongs(w, offset, max int) string {
 			delBtn = ui.FitPad(Tr("home.act_del"), delW)
 			actFmt = fmt.Sprintf("%%-%ds%%-%ds%%-%ds", playW, editW, delW)
 		} else {
-			playBtn = " P"
-			editBtn = " E"
-			delBtn = " D"
+			playBtn = "P"
+			editBtn = "E"
+			delBtn = "D"
+			actFmt = "%-4s%-3s%-2s"
 		}
 
 		if isThisFocused {
@@ -1849,7 +1865,7 @@ func (m *HomeModel) viewPlaylistInfo(bodyH int) string {
 			pad = 0
 		}
 		inner := title + "\n" + ui.DimStyle.Render("\n  "+Tr("common.no_playlist")) + strings.Repeat("\n", pad)
-		return border.Width(38).Render(inner)
+		return border.Width(m.playlistCardWidth()).Render(inner)
 	}
 
 	// Use preview index for name when browsing
@@ -1859,13 +1875,14 @@ func (m *HomeModel) viewPlaylistInfo(bodyH int) string {
 			displayPl = &cp.Playlists[m.previewIdx]
 		}
 	}
+	cw := m.playlistCardWidth() - 2
 	plName := displayPl.Name
-	if len(plName) > 36 {
-		plName = plName[:33] + "..."
+	if len(plName) > cw {
+		plName = plName[:cw-3] + "..."
 	}
 	plBio := displayPl.Bio
-	if len(plBio) > 36 {
-		plBio = plBio[:33] + "..."
+	if len(plBio) > cw {
+		plBio = plBio[:cw-3] + "..."
 	}
 	nameStyle := ui.WhiteStyle.Bold(true)
 	if m.sectionFocus == 1 && m.playlistActionFocus == 0 {
@@ -1887,12 +1904,11 @@ func (m *HomeModel) viewPlaylistInfo(bodyH int) string {
 			artRows = avail
 		}
 		if img := m.nowPlayingCover(); img != nil {
-			artStr = renderCoverArt(img, 36, artRows)
+			artStr = renderCoverArt(img, cw, artRows)
 		}
 	}
 
-	// Created date (centered in 36-col content area)
-	cw := 36
+	// Created date (centered in the card's content area)
 	created := ""
 	if displayPl.CreatedAt != "" {
 		txt := Tr("home.created") + displayPl.CreatedAt
@@ -1925,6 +1941,10 @@ func (m *HomeModel) viewPlaylistInfo(bodyH int) string {
 	}
 	btnTxt := lipgloss.JoinHorizontal(lipgloss.Center, playBtn, "     ", shufBtn)
 	btnLine := padCenter(btnTxt, cw)
+	if cw < 34 {
+		// Narrow card: stack the two actions instead of letting the row wrap.
+		btnLine = padCenter(playBtn, cw) + "\n" + padCenter(shufBtn, cw)
+	}
 
 	inner := lipgloss.JoinVertical(lipgloss.Left, "", name, bio)
 	if artRows > 0 {
@@ -1946,7 +1966,7 @@ func (m *HomeModel) viewPlaylistInfo(bodyH int) string {
 	if innerH < targetH {
 		inner += strings.Repeat("\n", targetH-innerH)
 	}
-	return border.Width(38).Render(title + "\n" + inner)
+	return border.Width(m.playlistCardWidth()).Render(title + "\n" + inner)
 }
 
 func parseDuration(s string) int {
