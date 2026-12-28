@@ -1,0 +1,31 @@
+name: Integration (manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  download-integration:
+    name: Download integration (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          check-latest: true
+
+      - name: Run download integration tests
+        env:
+          CGO_ENABLED: "0"
+          MUSICLE_INTEGRATION: "1"
+        shell: bash
+        run: |
+          go test -v -timeout 20m ./internal/tools ./internal/downloader ./internal/engine ./bridge/download/playlist
