@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 
+	"MusicLe/internal/downloader"
 	tddl "MusicLe/internal/td/download"
 	tdyt "MusicLe/internal/td/youtube"
 )
@@ -79,26 +80,48 @@ func downloadWithTD(urls []string, outDir string, strict bool, progress Progress
 	return nil
 }
 
-// downloadOneGo downloads and converts a single input, reporting phase-aware
-// progress (transfer first, MP3 encoding from tddl.EncodeProgressStart on).
+// downloadOneGo downloads and converts a single input. The yt-dlp+FFmpeg
+// pipeline is primary; the pure-Go engine is used automatically as fallback.
 func downloadOneGo(input, outDir string, progress Progress) (string, error) {
-	_, filePath, err := tddl.DownloadYouTube(context.Background(), input, outDir, "", 0, func(pct float64) {
-		phase := "Downloading audio..."
-		if pct >= tddl.EncodeProgressStart {
-			phase = "Converting to MP3..."
-		}
-		progress(int(pct), fmt.Sprintf("%s %d%%", phase, int(pct)))
+	res, err := downloader.DownloadYouTubeVideo(context.Background(), input, outDir, nil, false, func(pct int, msg string) {
+		progress(pct, msg)
 	})
 	if err != nil {
+		// Last-resort direct call to the pure-Go engine for callers that bypass
+		// the downloader (kept for backwards compatibility).
+		_, filePath, gerr := tddl.DownloadYouTube(context.Background(), input, outDir, "", 0, func(pct float64) {
+			phase := "Downloading audio..."
+			if pct >= tddl.EncodeProgressStart {
+				phase = "Converting to MP3..."
+			}
+			progress(int(pct), fmt.Sprintf("%s %d%%", phase, int(pct)))
+		})
+		if gerr == nil {
+			return filePath, nil
+		}
 		return "", err
 	}
-	return filePath, nil
+	if res == nil {
+		return "", fmt.Errorf("engine: indirme sonucu bos")
+	}
+	return res.File, nil
 }
 
 // downloadPlaylistGo expands a playlist URL and downloads every playable
 // video, reporting per-track progress inside the parent input's slice.
 func downloadPlaylistGo(playlistURL, outDir string, progress Progress) error {
-	items, _, err := tddl.DownloadYouTubePlaylist(context.Background(), playlistURL, outDir, "", 2,
+	results, failures, err := downloader.DownloadYouTubePlaylist(context.Background(), playlistURL, outDir, func(pct int, msg string) {
+		progress(pct, msg)
+	})
+	if err == nil {
+		if len(failures) > 0 && len(results) > 0 {
+			progress(100, fmt.Sprintf("%d/%d indirildi, %d atlandi/hatali", len(results), len(results)+len(failures), len(failures)))
+		}
+		return nil
+	}
+	// Fallback to the legacy pure-Go playlist engine when yt-dlp listing or
+	// all entries failed.
+	items, _, ferr := tddl.DownloadYouTubePlaylist(context.Background(), playlistURL, outDir, "", 2,
 		func(idx, total int, title string, pct float64) {
 			if total < 1 {
 				total = 1
@@ -106,8 +129,8 @@ func downloadPlaylistGo(playlistURL, outDir string, progress Progress) error {
 			overall := int((float64(idx-1) + pct/100) * 100 / float64(total))
 			progress(overall, fmt.Sprintf("%d/%d %s... %d%%", idx, total, title, int(pct)))
 		})
-	if err != nil {
-		return err
+	if ferr != nil {
+		return fmt.Errorf("%v (Go yedek: %v)", err, ferr)
 	}
 	failed := 0
 	for _, it := range items {

@@ -7,10 +7,12 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"MusicLe/internal/td/encode"
 	"MusicLe/internal/td/model"
+	"MusicLe/internal/tools"
 )
 
 // mp3Output makes every completed download end up as an MP3. It is process-wide
@@ -48,7 +50,38 @@ func maybeConvertToMP3(ctx context.Context, ti *model.TrackInfo, filePath string
 
 	// Encoding is the second half of the overall progress bar, which the
 	// download phase filled up to EncodeProgressStart.
-	if err := encode.ToMP3(ctx, filePath, dst, float64(ti.DurationSec), tags, scaleProgress(progress, EncodeProgressStart, 100)); err != nil {
+	scaled := scaleProgress(progress, EncodeProgressStart, 100)
+	// Prefer the bundled FFmpeg: it is faster and handles every container.
+	if tools.FFmpegAvailable() {
+		if ferr := tools.ConvertToMP3(ctx, filePath, dst, float64(ti.DurationSec), scaled); ferr == nil {
+			td := tools.TagData{
+				Title:     tagTitle(ti.Artist, ti.Title),
+				Artist:    ti.Artist,
+				Album:     ti.Album,
+				Source:    ti.StreamURL,
+				Comment:   ti.Playlist,
+				Cover:     tags.Cover,
+				CoverMIME: tags.CoverMIME,
+			}
+			if ti.TrackNum > 0 {
+				td.Track = strconv.Itoa(ti.TrackNum)
+			}
+			if terr := tools.WriteMP3Tags(dst, td); terr == nil {
+				if verr := tools.ValidateAudio(ctx, dst); verr == nil {
+					ti.Format = "mp3"
+					if st, serr := os.Stat(dst); serr == nil {
+						ti.ContentLen = st.Size()
+					}
+					if rerr := os.Remove(filePath); rerr != nil && !os.IsNotExist(rerr) {
+						fmt.Fprintf(os.Stderr, "  uyari: kaynak dosya silinemedi: %v\n", rerr)
+					}
+					return dst, nil
+				}
+			}
+			_ = os.Remove(dst)
+		}
+	}
+	if err := encode.ToMP3(ctx, filePath, dst, float64(ti.DurationSec), tags, scaled); err != nil {
 		return filePath, fmt.Errorf("mp3 donusumu: %w", err)
 	}
 	ti.Format = "mp3"

@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -9,6 +10,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"MusicLe/internal/downloader"
 )
 
 // DownloadSpotify downloads Spotify tracks without any API credentials. Each
@@ -27,6 +30,19 @@ func DownloadSpotify(opt SpotifyOptions) error {
 		return fmt.Errorf("spotify: at least one URL or search query is required")
 	}
 	for _, in := range inputs {
+		trimmed := strings.TrimSpace(in)
+		if strings.Contains(trimmed, "spotify.") || strings.HasPrefix(trimmed, "spotify:") {
+			if m := spotifyEmbedRe.FindStringSubmatch(trimmed); m != nil && m[1] == "track" {
+				meta, merr := scrapeSpotifyTrackMeta(m[2])
+				if merr == nil {
+					if _, derr := downloader.DownloadSpotifyTrack(context.Background(), meta, opt.OutputDir, opt.Progress); derr == nil {
+						continue
+					}
+					// Primary pipeline failed; fall through to the pure-Go
+					// query path below.
+				}
+			}
+		}
 		query, err := spotifyQueryFor(in)
 		if err != nil {
 			return err
@@ -94,11 +110,17 @@ func spotifyQueryFor(raw string) (string, error) {
 }
 
 type spotifyEmbedEntity struct {
-	Type    string `json:"type"`
-	Name    string `json:"name"`
-	Artists []struct {
+	Type     string `json:"type"`
+	Name     string `json:"name"`
+	Duration int    `json:"duration"`
+	Artists  []struct {
 		Name string `json:"name"`
 	} `json:"artists"`
+	VisualIdentity *struct {
+		Image []struct {
+			URL string `json:"url"`
+		} `json:"image"`
+	} `json:"visualIdentity"`
 }
 
 type spotifyEmbedState struct {
@@ -119,11 +141,20 @@ var nextDataRe = regexp.MustCompile(`<script[^>]*id=["']__NEXT_DATA__["'][^>]*>(
 // embed page. No API key, no credentials — exactly like a browser requesting
 // the same widget a user embeds on a web page.
 func scrapeSpotifyTrack(id string) (name, artist string, err error) {
+	meta, err := scrapeSpotifyTrackMeta(id)
+	if err != nil {
+		return "", "", err
+	}
+	return meta.Title, meta.Artist, nil
+}
+
+// scrapeSpotifyTrackMeta fetches full public embed metadata for one track.
+func scrapeSpotifyTrackMeta(id string) (downloader.TrackMeta, error) {
 	pageURL := "https://open.spotify.com/embed/track/" + url.PathEscape(id)
 
 	req, err := http.NewRequest(http.MethodGet, pageURL, nil)
 	if err != nil {
-		return "", "", err
+		return downloader.TrackMeta{}, err
 	}
 	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
 	req.Header.Set("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
@@ -131,29 +162,37 @@ func scrapeSpotifyTrack(id string) (name, artist string, err error) {
 	client := &http.Client{Timeout: 20 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
-		return "", "", fmt.Errorf("spotify: cannot fetch page: %w", err)
+		return downloader.TrackMeta{}, fmt.Errorf("spotify: cannot fetch page: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return "", "", fmt.Errorf("spotify: HTTP %d", resp.StatusCode)
+		return downloader.TrackMeta{}, fmt.Errorf("spotify: HTTP %d", resp.StatusCode)
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
 	if err != nil {
-		return "", "", err
+		return downloader.TrackMeta{}, err
 	}
 
 	if m := nextDataRe.FindSubmatch(body); m != nil {
 		var st spotifyEmbedState
 		if json.Unmarshal(m[1], &st) == nil {
 			if e := st.Props.PageProps.State.Data.Entity; e != nil && e.Name != "" {
-				if len(e.Artists) > 0 {
-					artist = e.Artists[0].Name
+				meta := downloader.TrackMeta{
+					Title:       unescapeHTML(e.Name),
+					DurationSec: float64(e.Duration) / 1000.0,
+					Source:      "https://open.spotify.com/track/" + id,
 				}
-				return unescapeHTML(e.Name), unescapeHTML(artist), nil
+				if len(e.Artists) > 0 {
+					meta.Artist = unescapeHTML(e.Artists[0].Name)
+				}
+				if e.VisualIdentity != nil && len(e.VisualIdentity.Image) > 0 {
+					meta.Thumbnail = e.VisualIdentity.Image[0].URL
+				}
+				return meta, nil
 			}
 		}
 	}
-	return "", "", fmt.Errorf("spotify: cannot extract track metadata (%s)", id)
+	return downloader.TrackMeta{}, fmt.Errorf("spotify: cannot extract track metadata (%s)", id)
 }
 
 func unescapeHTML(s string) string {

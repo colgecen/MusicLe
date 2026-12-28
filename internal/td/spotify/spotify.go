@@ -16,6 +16,9 @@ import (
 // FullTrack is a Spotify track (alias of the upstream type).
 type FullTrack = spotify.FullTrack
 
+// Image is a Spotify artwork image (alias of the upstream type).
+type Image = spotify.Image
+
 // Client is a Spotify Web API client.
 type Client struct {
 	inner *spotify.Client
@@ -31,7 +34,7 @@ func NewClient(ctx context.Context, clientID, clientSecret string) (*Client, err
 		ClientSecret: clientSecret,
 		TokenURL:     "https://accounts.spotify.com/api/token",
 	}
-	return &Client{inner: spotify.New(cfg.Client(ctx))}, nil
+	return &Client{inner: spotify.New(cfg.Client(ctx), spotify.WithRetry(true))}, nil
 }
 
 // NewAuthClient creates a client from a stored refresh token (OAuth user
@@ -54,7 +57,7 @@ func NewAuthClient(ctx context.Context, clientID, clientSecret, refreshToken str
 	tok := &oauth2.Token{RefreshToken: refreshToken}
 	src := oauthCfg.TokenSource(ctx, tok)
 	httpClient := oauth2.NewClient(ctx, src)
-	return &Client{inner: spotify.New(httpClient)}, nil
+	return &Client{inner: spotify.New(httpClient, spotify.WithRetry(true))}, nil
 }
 
 // ParseID extracts (kind, id) from a Spotify URL, URI or bare ID.

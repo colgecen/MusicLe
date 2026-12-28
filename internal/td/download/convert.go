@@ -9,6 +9,7 @@ import (
 
 	"MusicLe/internal/td/audio"
 	"MusicLe/internal/td/encode"
+	"MusicLe/internal/tools"
 )
 
 // ConvertToMP3 converts an existing WebM/Opus or MP4/AAC file into MP3 in
@@ -40,6 +41,26 @@ func ConvertToMP3(ctx context.Context, src string, progress func(float64)) (stri
 	}
 
 	dst := strings.TrimSuffix(src, filepath.Ext(src)) + ".mp3"
+	if tools.FFmpegAvailable() {
+		if ferr := tools.ConvertToMP3(ctx, src, dst, float64(meta.Duration), progress); ferr == nil {
+			td := tools.TagData{
+				Title:     tagTitle(meta.Artist, meta.Title),
+				Artist:    meta.Artist,
+				Album:     meta.Album,
+				Cover:     tags.Cover,
+				CoverMIME: tags.CoverMIME,
+			}
+			if terr := tools.WriteMP3Tags(dst, td); terr == nil {
+				if verr := tools.ValidateAudio(ctx, dst); verr == nil {
+					if err := os.Remove(src); err != nil && !os.IsNotExist(err) {
+						return dst, fmt.Errorf("eski dosya silinemedi: %w", err)
+					}
+					return dst, nil
+				}
+			}
+			_ = os.Remove(dst)
+		}
+	}
 	if err := encode.ToMP3(ctx, src, dst, float64(meta.Duration), tags, progress); err != nil {
 		return src, err
 	}

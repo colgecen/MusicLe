@@ -19,7 +19,9 @@ import (
 
 // extFromContainer maps a media container to the file extension used on disk.
 func extFromContainer(c string) string {
-	switch c {
+	switch strings.ToLower(strings.TrimPrefix(c, ".")) {
+	case "mp3":
+		return "mp3"
 	case "m4a", "mp4":
 		return "m4a"
 	case "opus":

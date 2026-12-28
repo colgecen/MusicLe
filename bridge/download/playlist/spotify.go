@@ -1,13 +1,13 @@
 package playlist
 
 import (
+	"context"
 	"fmt"
-	"os"
-	"path/filepath"
 	"sync"
 
 	"MusicLe/bridge/download"
 	"MusicLe/bridge/download/music"
+	"MusicLe/internal/downloader"
 )
 
 // SpotifyPlaylistEntry is a single track from a Spotify playlist with stored audio bytes.
@@ -34,38 +34,31 @@ func FetchSpotifyPlaylist(playlistURL string) (name string, entries []SpotifyPla
 	return plName, entries, nil
 }
 
-// downloadSpotifyWorker handles one Spotify track: search YouTube, download, convert, save.
+// downloadSpotifyWorker handles one Spotify track: match it on YouTube using
+// the unified downloader (yt-dlp + FFmpeg, Go fallback) and write the Spotify
+// metadata into the MP3.
 func downloadSpotifyWorker(entry SpotifyPlaylistEntry, outputDir string) (file string, err error) {
-	query := entry.Artist + " - " + entry.Title
-	videoID, ytInfo, sErr := music.SearchYouTubeTrack(query)
-	if sErr != nil {
-		return "", fmt.Errorf("search failed: %w", sErr)
+	meta := downloader.TrackMeta{
+		Title:       entry.Title,
+		Artist:      entry.Artist,
+		Album:       entry.Album,
+		DurationSec: entry.DurationSec,
+		Thumbnail:   entry.Thumbnail,
+		Playlist:    entry.Playlist,
+		TrackNum:    entry.TrackNum,
+		Source:      entry.StreamURL,
 	}
-
-	_, rawAudio, dErr := music.DownloadYouTubeTrack(videoID, nil)
-	if dErr != nil {
-		return "", fmt.Errorf("download failed: %w", dErr)
+	if meta.TrackNum == 0 {
+		meta.TrackNum = entry.Index
 	}
-
-	entry.TrackInfo.StreamURL = "https://www.youtube.com/watch?v=" + videoID
-	entry.TrackInfo.Format = "webm"
-	entry.TrackInfo.ContentLen = int64(len(rawAudio))
-	// Carry artwork so the cover gets embedded in the MP3. Spotify
-	// metadata has no artwork of its own; fall back to the standard
-	// YouTube thumbnail since search enrichment is sometimes title-only.
-	var ytThumb string
-	if ytInfo != nil {
-		ytThumb = ytInfo.Thumbnail
+	res, derr := downloader.DownloadSpotifyTrack(context.Background(), meta, outputDir, nil)
+	if derr != nil {
+		return "", derr
 	}
-	if entry.TrackInfo.Thumbnail == "" {
-		entry.TrackInfo.Thumbnail = music.VideoThumbnail(videoID, ytThumb)
+	if res == nil || res.File == "" {
+		return "", fmt.Errorf("indirme sonucu bos")
 	}
-
-	f, sErr := music.SaveRawAsMP3(rawAudio, &entry.TrackInfo, outputDir, nil)
-	if sErr != nil {
-		return "", fmt.Errorf("save failed: %w", sErr)
-	}
-	return f, nil
+	return res.File, nil
 }
 
 // DownloadSpotifyPlaylist downloads a Spotify playlist with the default
@@ -107,13 +100,6 @@ func DownloadSpotifyPlaylistParallel(playlistURL, outputDir string, workers int,
 		go func() {
 			defer wg.Done()
 			for job := range jobs {
-				safeName := music.SafeFilename(job.entry.Title)
-				existing := filepath.Join(outputDir, safeName+".mp3")
-				if _, statErr := os.Stat(existing); statErr == nil {
-					results <- spResult{file: existing, entryIdx: job.idx}
-					continue
-				}
-
 				f, dErr := downloadSpotifyWorker(job.entry, outputDir)
 				if dErr != nil {
 					results <- spResult{err: dErr, entryIdx: job.idx}

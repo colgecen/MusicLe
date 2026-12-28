@@ -1,17 +1,20 @@
 package music
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
+	"os"
 	"regexp"
 	"strings"
 	"time"
 
 	"MusicLe/bridge/download"
+	tdspotify "MusicLe/internal/td/spotify"
 )
 
 // Scraped Spotify metadata — no API, no credentials.
@@ -365,8 +368,146 @@ func parseSpotifyID(rawURL string) (entity string, id string, err error) {
 	return "", "", fmt.Errorf("unsupported Spotify URL: %s", rawURL)
 }
 
-// FetchSpotifyTrack fetches track metadata from Spotify by scraping the embed page.
+// spotifyAPIClient builds a Web API client when SPOTIFY_CLIENT_ID and
+// SPOTIFY_CLIENT_SECRET are configured. An optional SPOTIFY_REFRESH_TOKEN
+// enables user-authorized access (private playlists / saved library).
+func spotifyAPIClient(ctx context.Context) (*tdspotify.Client, error) {
+	id := strings.TrimSpace(os.Getenv("SPOTIFY_CLIENT_ID"))
+	secret := strings.TrimSpace(os.Getenv("SPOTIFY_CLIENT_SECRET"))
+	if id == "" || secret == "" {
+		return nil, fmt.Errorf("spotify API kimlik bilgileri yok")
+	}
+	if refresh := strings.TrimSpace(os.Getenv("SPOTIFY_REFRESH_TOKEN")); refresh != "" {
+		return tdspotify.NewAuthClient(ctx, id, secret, refresh)
+	}
+	return tdspotify.NewClient(ctx, id, secret)
+}
+
+func firstSpotifyImage(images []tdspotify.Image) string {
+	if len(images) == 0 {
+		return ""
+	}
+	return images[0].URL
+}
+
+func apiTrackInfo(t *tdspotify.FullTrack) download.TrackInfo {
+	artist := ""
+	if len(t.Artists) > 0 {
+		artist = t.Artists[0].Name
+	}
+	thumb := ""
+	if len(t.Album.Images) > 0 {
+		thumb = t.Album.Images[0].URL
+	}
+	return download.TrackInfo{
+		Title:       t.Name,
+		Artist:      artist,
+		Album:       t.Album.Name,
+		DurationSec: float64(t.Duration) / 1000.0,
+		Thumbnail:   thumb,
+		StreamURL:   "https://open.spotify.com/track/" + string(t.ID),
+		TrackNum:    int(t.TrackNumber),
+	}
+}
+
+func fetchSpotifyViaAPI(rawURL string) (name string, tracks []download.TrackInfo, ok bool) {
+	entity, id, err := parseSpotifyID(rawURL)
+	if err != nil {
+		return "", nil, false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	defer cancel()
+	client, err := spotifyAPIClient(ctx)
+	if err != nil {
+		return "", nil, false
+	}
+	switch entity {
+	case "track":
+		tr, err := client.GetTrack(ctx, id)
+		if err != nil || tr == nil {
+			return "", nil, false
+		}
+		return tr.Name, []download.TrackInfo{apiTrackInfo(tr)}, true
+	case "playlist":
+		pl, err := client.GetPlaylist(ctx, id)
+		if err != nil || pl == nil {
+			return "", nil, false
+		}
+		items, err := client.PlaylistTracks(ctx, id)
+		if err != nil {
+			return "", nil, false
+		}
+		for i, it := range items {
+			if it.IsLocal || it.Track.Name == "" {
+				continue
+			}
+			info := apiTrackInfo(&it.Track)
+			info.Playlist = pl.Name
+			if info.TrackNum == 0 {
+				info.TrackNum = i + 1
+			}
+			tracks = append(tracks, info)
+		}
+		if len(tracks) == 0 {
+			return "", nil, false
+		}
+		return pl.Name, tracks, true
+	case "album":
+		al, err := client.GetAlbum(ctx, id)
+		if err != nil || al == nil {
+			return "", nil, false
+		}
+		items, err := client.AlbumTracks(ctx, id)
+		if err != nil {
+			return "", nil, false
+		}
+		thumb := firstSpotifyImage(al.Images)
+		for i, st := range items {
+			if st.Name == "" {
+				continue
+			}
+			artist := ""
+			if len(st.Artists) > 0 {
+				artist = st.Artists[0].Name
+			}
+			if artist == "" && len(al.Artists) > 0 {
+				artist = al.Artists[0].Name
+			}
+			trackThumb := thumb
+			if len(st.Album.Images) > 0 {
+				trackThumb = st.Album.Images[0].URL
+			}
+			num := int(st.TrackNumber)
+			if num == 0 {
+				num = i + 1
+			}
+			tracks = append(tracks, download.TrackInfo{
+				Title:       st.Name,
+				Artist:      artist,
+				Album:       al.Name,
+				DurationSec: float64(st.Duration) / 1000.0,
+				Thumbnail:   trackThumb,
+				Playlist:    al.Name,
+				TrackNum:    num,
+				StreamURL:   "https://open.spotify.com/track/" + string(st.ID),
+			})
+		}
+		if len(tracks) == 0 {
+			return "", nil, false
+		}
+		return al.Name, tracks, true
+	}
+	return "", nil, false
+}
+
+// FetchSpotifyTrack fetches track metadata from Spotify. It uses the official
+// Web API when credentials are configured and falls back to scraping the
+// public embed page otherwise.
 func FetchSpotifyTrack(rawURL string) (*download.TrackInfo, error) {
+	if _, tracks, ok := fetchSpotifyViaAPI(rawURL); ok && len(tracks) > 0 {
+		t := tracks[0]
+		return &t, nil
+	}
 	entity, id, err := parseSpotifyID(rawURL)
 	if err != nil {
 		return nil, err
@@ -483,8 +624,13 @@ type ldMusicAlbum struct {
 }
 
 // FetchSpotifyPlaylistMetadata returns a Spotify playlist/album's name and
-// track list by scraping Spotify's public web page (no API, no token).
+// track list. It uses the official Web API when credentials are configured
+// (SPOTIFY_CLIENT_ID/SPOTIFY_CLIENT_SECRET, optional SPOTIFY_REFRESH_TOKEN)
+// and falls back to scraping the public embed page otherwise.
 func FetchSpotifyPlaylistMetadata(collectionURL string) (name string, tracks []download.TrackInfo, err error) {
+	if name, tracks, ok := fetchSpotifyViaAPI(collectionURL); ok {
+		return name, tracks, nil
+	}
 	return fetchSpotifyMetadataScraper(collectionURL)
 }
 
