@@ -8,9 +8,8 @@ import (
 	"testing"
 )
 
-// TestIntegrationDownloadReal exercises the full pure-Go pipeline against a
-// real YouTube video ("Me at the zoo", 19s): InnerTube metadata -> best
-// MP3-convertible stream -> pure-Go decode/encode to mp3 with an APIC cover.
+// TestIntegrationDownloadReal exercises the full download pipeline against a
+// real YouTube video: metadata -> best audio stream -> MP3 with ID3/APIC.
 // It needs network access, so it is skipped unless MUSICLE_INTEGRATION=1.
 func TestIntegrationDownloadReal(t *testing.T) {
 	if os.Getenv("MUSICLE_INTEGRATION") == "" {
@@ -20,7 +19,7 @@ func TestIntegrationDownloadReal(t *testing.T) {
 	out := t.TempDir()
 	err := DownloadYouTube(YouTubeOptions{
 		OutputDir: out,
-		URLs:      []string{"https://www.youtube.com/watch?v=jNQXAC9IVRw"},
+		URLs:      []string{"https://www.youtube.com/watch?v=dQw4w9WgXcQ"},
 		Progress:  func(pct int, msg string) { t.Logf("%3d%% %s", pct, msg) },
 	})
 	if err != nil {

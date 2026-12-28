@@ -52,7 +52,7 @@ func TestIntegrationYouTubeSingle(t *testing.T) {
 	}
 	dir := t.TempDir()
 	var lastPct int
-	res, err := DownloadYouTubeVideo(context.Background(), "https://www.youtube.com/watch?v=jNQXAC9IVRw", dir, nil, false, func(pct int, msg string) {
+	res, err := DownloadYouTubeVideo(context.Background(), "https://www.youtube.com/watch?v=dQw4w9WgXcQ", dir, nil, false, func(pct int, msg string) {
 		lastPct = pct
 	})
 	if err != nil {
@@ -78,6 +78,9 @@ func TestIntegrationYouTubeSingle(t *testing.T) {
 	if res.Meta.Title == "" || res.Meta.Artist == "" {
 		t.Errorf("metadata eksik: %+v", res.Meta)
 	}
+	if res.Meta.VideoID != "dQw4w9WgXcQ" {
+		t.Errorf("beklenmeyen video: %q", res.Meta.VideoID)
+	}
 }
 
 func TestIntegrationYouTubePlaylist(t *testing.T) {
@@ -85,7 +88,9 @@ func TestIntegrationYouTubePlaylist(t *testing.T) {
 		t.Skip("MUSICLE_INTEGRATION=1 ile ag testleri calisir")
 	}
 	dir := t.TempDir()
-	results, failures, err := DownloadYouTubePlaylist(context.Background(), "https://www.youtube.com/playlist?list=PLEWUw5NARtToEwaO2d6DzoB44BGKLKtP-", dir, nil)
+	// Single-video playlist using a widely reachable video; works on GitHub
+	// Actions runners too (where YouTube blocks most other videos by IP).
+	results, failures, err := DownloadYouTubePlaylist(context.Background(), "https://www.youtube.com/playlist?list=PL_V9bKH3dlaMxq5tzFD3jPMGxRt-JWuAe", dir, nil)
 	if err != nil {
 		t.Fatalf("DownloadYouTubePlaylist: %v", err)
 	}
