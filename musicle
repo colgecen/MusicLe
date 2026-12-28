@@ -32,7 +32,7 @@ LICENSE_ID="Apache-2.0"           # SPDX identifier, must match the LICENSE file
 WINDOWS_SUPPORTED="yes"           # "no" -> Linux-only releases
 ICON="assets/icon.png"            # optional; skipped when the file is missing
 ICON_RADIUS_PCT="20"              # corner radius as % of icon size (square icons get rounded)
-VERSION="${VERSION:-1.6.0}"       # override: VERSION=1.2.0 musicle ...
+VERSION="${VERSION:-1.7.0}"       # override: VERSION=1.2.0 musicle ...
 CGO="${CGO_ENABLED:-1}"           # set to 1 only if the project needs cgo
 ARCHS_DEFAULT="x86_64 aarch64"
 
