@@ -8,7 +8,9 @@
 
 ## Features
 
-- Download tracks and playlists from Spotify and YouTube links (pure-Go engine, no external tools, MP3 + cover art)
+- Download tracks, playlists and albums from Spotify and YouTube links (embedded yt-dlp + FFmpeg for Linux/Windows, pure-Go engine fallback, MP3 + ID3 metadata + cover art)
+- Optional Spotify Web API metadata (`SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET`, optional `SPOTIFY_REFRESH_TOKEN`) with API-free scraper fallback
+- Cookie import support for restricted YouTube videos via `MUSICLE_COOKIES` (`cookies.txt`)
 - Song list, profile and playlist management; entries are stored in `song_list.txt`
 - The playing track's cover art is shown automatically on the main screen
 - Spectrum visualizer, scrolling lyrics and volume bars
